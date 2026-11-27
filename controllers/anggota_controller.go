@@ -2215,6 +2215,21 @@ func AnggotaSimpanan(c *gin.Context) {
 		return
 	}
 
+	halamanSimpanan, err := repository.GetHalamanBySlug("simpanan")
+	if err != nil {
+		log.Printf("Gagal mengambil konten halaman simpanan: %v", err)
+		c.String(http.StatusNotFound, "Halaman simpanan tidak ditemukan")
+		return
+	}
+	var kontenSimpanan map[string]interface{}
+	if strings.TrimSpace(halamanSimpanan.Konten) != "" {
+		if err := json.Unmarshal([]byte(halamanSimpanan.Konten), &kontenSimpanan); err != nil {
+			log.Printf("Gagal membaca konten halaman simpanan: %v", err)
+			c.String(http.StatusInternalServerError, "Konten halaman simpanan tidak valid")
+			return
+		}
+	}
+
 	// Ambil konfigurasi simpanan wajib
 	config, _ := repository.GetKonfigurasiSimpananWajib()
 	nominalSimpananWajib := 0.0
@@ -2262,7 +2277,8 @@ func AnggotaSimpanan(c *gin.Context) {
 	log.Printf("DEBUG AnggotaSimpanan: userID=%s UnitKerja=%s GajiBulanan=%d", userID, anggota.UnitKerja, anggota.GajiBulanan)
 	c.HTML(http.StatusOK, "anggota_simpanan_fixed.html", gin.H{
 		"DebugUnitKerja":       anggota.UnitKerja,
-		"Judul":                "Simpanan",
+		"Judul":                halamanSimpanan.Judul,
+		"Konten":               kontenSimpanan,
 		"Anggota":              anggota,
 		"Now":                  time.Now(),
 		"NominalSimpananWajib": nominalSimpananWajib,
